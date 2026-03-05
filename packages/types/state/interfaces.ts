@@ -18,7 +18,7 @@ export enum ZsMapStateSource {
 }
 
 export const zsMapStateSourceToDownloadUrl = {
-  [ZsMapStateSource.LOCAL]: 'https://zskarte.blob.core.windows.net/etienne/ch.swisstopo.pmtiles',
+  [ZsMapStateSource.LOCAL]: 'http://localhost:8080/ch.swisstopo.pmtiles',
 };
 
 export type ZsMapState = IZsMapStateV2;

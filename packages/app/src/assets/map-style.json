@@ -21,7 +21,7 @@
   "sources": {
     "protomaps": {
       "type": "vector",
-      "url": "pmtiles://https://zskarte.blob.core.windows.net/etienne/ch.swisstopo.pmtiles"
+      "url": "pmtiles://http://localhost:8080/ch.swisstopo.pmtiles"
     }
   },
   "layers": [

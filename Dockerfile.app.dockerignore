@@ -1,0 +1,25 @@
+node_modules
+.cache
+.angular
+Dockerfile
+Dockerfile.app
+.azure
+.github
+.dockerignore
+.git
+.editorconfig
+.strapi-updater.json
+.env
+build
+data
+docker-compose.yml
+docker-compose.full.yml
+test
+dist
+packages/server/public/uploads/*
+# Exclude server source — not needed for the app build
+packages/server/src
+packages/server/config
+packages/server/test
+packages/server/public
+packages/server/.cache

@@ -1,0 +1,111 @@
+# Full self-contained stack: PostgreSQL + Strapi backend + Angular frontend
+#
+# Configuration: copy .env.example to .env and set APP_HOST and DATA_PATH.
+#
+# Usage:
+#   docker compose -f docker-compose.full.yml up --build
+#
+# The browser must be able to reach APP_HOST on ports 1337 (Strapi) and 8080 (tiles).
+
+services:
+  postgresql-zskarte:
+    image: bitnamilegacy/postgresql:16.3.0
+    container_name: postgresql-zskarte
+    restart: unless-stopped
+    volumes:
+      - ${DATA_PATH:-.}/data/postgresql:/bitnami/postgresql
+      - ${DATA_PATH:-.}/packages/server/init:/docker-entrypoint-initdb.d
+    ports:
+      - "55432:5432"
+    environment:
+      - POSTGRESQL_PASSWORD=supersecret123
+      - POSTGRESQL_DATABASE=zskarte
+    networks:
+      - zskarte
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zskarte"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  strapi-zskarte:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: strapi-zskarte
+    restart: unless-stopped
+    depends_on:
+      postgresql-zskarte:
+        condition: service_healthy
+    ports:
+      - "1337:1337"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=1337
+      - NODE_ENV=production
+      - DATABASE_CLIENT=postgres
+      - DATABASE_HOST=postgresql-zskarte
+      - DATABASE_PORT=5432
+      - DATABASE_NAME=zskarte
+      - DATABASE_USERNAME=postgres
+      - DATABASE_PASSWORD=supersecret123
+      # Strapi security keys — change these before deploying anywhere public!
+      - APP_KEYS=r4oeEYRCrE4gJeyht+c5TA==,+lnD2bgHy4SPByHL023Vdg==,PjuO9ng9coynElWl0sfQBA==,V/610m1gitkd1KjdMvx5Fw==
+      - API_TOKEN_SALT=Qh+CtRNQgzQWsBq07ZndnA==
+      - TRANSFER_TOKEN_SALT=IbHp4byy6/hxZ2CB8bdcsw==
+      - ADMIN_JWT_SECRET=gDEg4L0JFCsrMj17Q4hTJg==
+      - JWT_SECRET=0A9qskY/aHpJMV0oEOMhbQ==
+    volumes:
+      - ${DATA_PATH:-.}/data/uploads:/app/packages/server/public/uploads
+    networks:
+      - zskarte
+
+  app-zskarte:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+      args:
+        # URLs must be reachable from the user's browser, not from inside Docker
+        API_URL: http://${APP_HOST:-localhost}:1337
+        TILES_URL: http://${APP_HOST:-localhost}:8080
+    container_name: app-zskarte
+    restart: unless-stopped
+    depends_on:
+      - strapi-zskarte
+    ports:
+      - "4300:80"
+    networks:
+      - zskarte
+
+  pmtiles-zskarte:
+    image: nginx:1.27-alpine
+    container_name: pmtiles-zskarte
+    restart: unless-stopped
+    volumes:
+      - ${DATA_PATH:-.}/data/tiles:/usr/share/nginx/html
+      - ${DATA_PATH:-.}/docker/nginx-tiles.conf:/etc/nginx/conf.d/default.conf
+    ports:
+      - "8080:80"
+    networks:
+      - zskarte
+
+  pgadmin-zskarte:
+    image: dpage/pgadmin4:latest
+    container_name: pgadmin-zskarte
+    restart: unless-stopped
+    depends_on:
+      - postgresql-zskarte
+    volumes:
+      - ${DATA_PATH:-.}/data/pgadmin:/var/lib/pgadmin
+      - ${DATA_PATH:-.}/packages/server/init/servers.json:/pgadmin4/servers.json
+    ports:
+      - "7050:80"
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=info@zskarte.ch
+      - PGADMIN_DEFAULT_PASSWORD=zskarte
+    networks:
+      - zskarte
+
+networks:
+  zskarte:
+    driver: bridge
